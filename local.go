@@ -24,8 +24,19 @@ type TinyLFU struct {
 
 var _ LocalCache = (*TinyLFU)(nil)
 
+// minTinyLFUSize is the smallest cache size we'll hand to go-tinylfu.
+// The underlying count-min sketch sizes its 4-bit counter vector as size/2,
+// so anything below 4 lands in code paths that index into an empty slice
+// and panic on the first Get. Clamping here keeps the cache library safe
+// for callers who pass tiny sizes (e.g. tests, bounded fixtures).
+const minTinyLFUSize = 4
+
 func NewTinyLFU(size int, ttl time.Duration) *TinyLFU {
 	const maxOffset = 10 * time.Second
+
+	if size < minTinyLFUSize {
+		size = minTinyLFUSize
+	}
 
 	offset := ttl / 10
 	if offset > maxOffset {
