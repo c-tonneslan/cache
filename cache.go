@@ -29,7 +29,11 @@ var (
 	errRedisLocalCacheNil = errors.New("cache: both Redis and LocalCache are nil")
 )
 
-type rediser interface {
+// Rediser is the subset of the go-redis client that Cache uses. It's
+// satisfied by *redis.Client, *redis.ClusterClient, *redis.Ring, etc.
+// Exporting it lets callers pass a cache through their own constructors
+// without reimplementing or wrapping the interface.
+type Rediser interface {
 	Set(ctx context.Context, key string, value interface{}, ttl time.Duration) *redis.StatusCmd
 	SetXX(ctx context.Context, key string, value interface{}, ttl time.Duration) *redis.BoolCmd
 	SetNX(ctx context.Context, key string, value interface{}, ttl time.Duration) *redis.BoolCmd
@@ -37,6 +41,11 @@ type rediser interface {
 	Get(ctx context.Context, key string) *redis.StringCmd
 	Del(ctx context.Context, keys ...string) *redis.IntCmd
 }
+
+// rediser remains as an unexported alias so existing struct fields and
+// method signatures keep working without rippling churn through the
+// codebase.
+type rediser = Rediser
 
 type Item struct {
 	Ctx context.Context
